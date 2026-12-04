@@ -8,6 +8,12 @@ CORS(app)
 
 create_tables()
 
+MENU = {
+    "Classic Burger": 65,
+    "Cheese Pizza": 85,
+    "Crispy Chicken": 75
+}
+
 @app.route("/")
 def home():
     return jsonify({

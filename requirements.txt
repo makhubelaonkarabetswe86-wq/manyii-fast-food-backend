@@ -3,3 +3,4 @@ Flask
 Flask-Cors
 gunicorn
 psycopg2-binary==2.9.10
+PyJWT==2.10.1

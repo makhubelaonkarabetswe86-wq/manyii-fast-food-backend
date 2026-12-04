@@ -1,0 +1,503 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manyiie's Admin Dashboard</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+}
+
+header {
+    background: #1c1c1c;
+    padding: 20px;
+    border-bottom: 2px solid #e6ad32;
+}
+
+header h1 {
+    color: #e6ad32;
+}
+
+header p {
+    color: #aaa;
+    margin-top: 5px;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+    padding: 20px;
+}
+
+.card {
+    background: #202020;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px solid #333;
+}
+
+h2 {
+    color: #e6ad32;
+    margin-bottom: 15px;
+}
+
+input, button, select {
+    width: 100%;
+    padding: 13px;
+    margin: 7px 0;
+    border-radius: 7px;
+    border: none;
+    font-size: 15px;
+}
+
+input, select {
+    background: #333;
+    color: white;
+}
+
+button {
+    background: #e6ad32;
+    color: #111;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #ffc94d;
+}
+
+.logout {
+    background: #b83232;
+    color: white;
+    max-width: 130px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+}
+
+.stat {
+    background: #292929;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.stat p {
+    color: #aaa;
+    margin-bottom: 8px;
+}
+
+.stat h3 {
+    color: #e6ad32;
+    font-size: 24px;
+}
+
+.order {
+    background: #292929;
+    border-radius: 10px;
+    padding: 17px;
+    margin: 12px 0;
+    border-left: 4px solid #e6ad32;
+}
+
+.order p {
+    margin: 8px 0;
+    color: #ddd;
+    overflow-wrap: anywhere;
+}
+
+.order strong {
+    color: #e6ad32;
+}
+
+.hidden {
+    display: none;
+}
+
+.message {
+    margin-top: 10px;
+    color: #ffc94d;
+    overflow-wrap: anywhere;
+}
+
+.small {
+    color: #aaa;
+    font-size: 13px;
+}
+
+@media (min-width: 700px) {
+    .login-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Manyiie's Fast Food</h1>
+    <p>Restaurant Management Dashboard</p>
+</header>
+
+<div class="container">
+
+    <!-- LOGIN -->
+
+    <section id="loginSection" class="card">
+        <h2>Admin Login</h2>
+
+        <div class="login-fields">
+            <input
+                type="text"
+                id="username"
+                placeholder="Admin username"
+                autocomplete="username"
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Admin password"
+                autocomplete="current-password"
+            >
+        </div>
+
+        <button onclick="login()">Login</button>
+
+        <p id="loginMessage" class="message"></p>
+    </section>
+
+
+    <!-- DASHBOARD -->
+
+    <section id="dashboard" class="hidden">
+
+        <div class="card">
+            <h2>Dashboard Overview</h2>
+
+            <button onclick="loadDashboard()">
+                Refresh Dashboard
+            </button>
+
+            <button class="logout" onclick="logout()">
+                Logout
+            </button>
+        </div>
+
+        <div class="stats">
+
+            <div class="stat">
+                <p>Total Orders</p>
+                <h3 id="totalOrders">0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Today's Orders</p>
+                <h3 id="todayOrders">0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Total Sales</p>
+                <h3 id="totalSales">R0</h3>
+            </div>
+
+            <div class="stat">
+                <p>Today's Sales</p>
+                <h3 id="todaySales">R0</h3>
+            </div>
+
+        </div>
+
+        <div class="card" style="margin-top:20px">
+            <h2>Customer Orders</h2>
+            <div id="ordersList">
+                Loading orders...
+            </div>
+        </div>
+
+    </section>
+
+</div>
+
+
+<script>
+
+const API = "https://manyii-fast-food-backend.onrender.com";
+
+let adminToken = null;
+
+
+// ADMIN LOGIN
+
+async function login() {
+
+    const username =
+        document.getElementById("username").value.trim();
+
+    const password =
+        document.getElementById("password").value;
+
+    const message =
+        document.getElementById("loginMessage");
+
+    if (!username || !password) {
+        message.textContent = "Enter your username and password.";
+        return;
+    }
+
+    message.textContent = "Logging in...";
+
+    try {
+
+        const response = await fetch(API + "/admin/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username,
+                password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Login failed.");
+        }
+
+        adminToken = data.token;
+
+        document.getElementById("loginSection").classList.add("hidden");
+
+        document.getElementById("dashboard").classList.remove("hidden");
+
+        document.getElementById("password").value = "";
+
+        loadDashboard();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+}
+
+
+// AUTHENTICATED REQUEST
+
+async function adminRequest(endpoint, options = {}) {
+
+    const response = await fetch(API + endpoint, {
+        ...options,
+        headers: {
+            ...options.headers,
+            "Authorization": "Bearer " + adminToken
+        }
+    });
+
+    const data = await response.json();
+
+    if (response.status === 401) {
+        logout();
+        throw new Error("Login expired. Please log in again.");
+    }
+
+    if (!response.ok) {
+        throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+}
+
+
+// LOAD SALES AND ORDERS
+
+async function loadDashboard() {
+
+    try {
+
+        const [sales, ordersData] = await Promise.all([
+            adminRequest("/admin/sales"),
+            adminRequest("/admin/orders")
+        ]);
+
+        document.getElementById("totalOrders").textContent =
+            sales.total_orders;
+
+        document.getElementById("todayOrders").textContent =
+            sales.orders_today;
+
+        document.getElementById("totalSales").textContent =
+            "R" + Number(sales.total_sales).toFixed(2);
+
+        document.getElementById("todaySales").textContent =
+            "R" + Number(sales.sales_today).toFixed(2);
+
+        displayOrders(ordersData.orders);
+
+    } catch (error) {
+
+        document.getElementById("ordersList").textContent =
+            error.message;
+
+    }
+}
+
+
+// DISPLAY ORDERS
+
+function displayOrders(orders) {
+
+    const container = document.getElementById("ordersList");
+
+    container.replaceChildren();
+
+    if (!orders.length) {
+        container.textContent = "No orders yet.";
+        return;
+    }
+
+    orders.forEach(order => {
+
+        const card = document.createElement("div");
+        card.className = "order";
+
+        const title = document.createElement("h3");
+        title.textContent = "Order #" + order.id;
+        card.appendChild(title);
+
+        function addLine(label, value) {
+            const p = document.createElement("p");
+            const strong = document.createElement("strong");
+            strong.textContent = label + ": ";
+            p.appendChild(strong);
+            p.appendChild(document.createTextNode(value ?? ""));
+            card.appendChild(p);
+        }
+
+        addLine("Customer", order.customer_name);
+        addLine("Phone", order.phone);
+        addLine("Order type", order.order_type);
+        addLine("Address", order.address || "Not applicable");
+        addLine("Total", "R" + Number(order.total).toFixed(2));
+        addLine("Payment", order.payment_method);
+        addLine("Date", order.created_at || "Unavailable");
+
+        const itemsTitle = document.createElement("p");
+        itemsTitle.textContent = "Items:";
+        card.appendChild(itemsTitle);
+
+        order.items.forEach(item => {
+            const itemLine = document.createElement("p");
+            itemLine.textContent =
+                item.food_name + " x " + item.quantity +
+                " — R" + (Number(item.price) * item.quantity).toFixed(2);
+            card.appendChild(itemLine);
+        });
+
+        addLine("Current status", order.status);
+
+        const select = document.createElement("select");
+
+        [
+            "Pending",
+            "Preparing",
+            "Ready",
+            "Completed",
+            "Cancelled"
+        ].forEach(status => {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = status;
+            select.appendChild(option);
+        });
+
+        select.value = order.status;
+
+        const updateButton = document.createElement("button");
+        updateButton.textContent = "Update Order Status";
+
+        updateButton.addEventListener("click", async () => {
+
+            updateButton.disabled = true;
+            updateButton.textContent = "Updating...";
+
+            try {
+
+                await adminRequest(
+                    "/admin/orders/" + order.id + "/status",
+                    {
+                        method: "PATCH",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            status: select.value
+                        })
+                    }
+                );
+
+                await loadDashboard();
+
+            } catch (error) {
+
+                alert(error.message);
+
+            } finally {
+
+                updateButton.disabled = false;
+                updateButton.textContent = "Update Order Status";
+
+            }
+
+        });
+
+        card.appendChild(select);
+        card.appendChild(updateButton);
+
+        container.appendChild(card);
+
+    });
+
+}
+
+
+// LOGOUT
+
+function logout() {
+
+    adminToken = null;
+
+    document.getElementById("dashboard").classList.add("hidden");
+
+    document.getElementById("loginSection").classList.remove("hidden");
+
+    document.getElementById("password").value = "";
+
+    document.getElementById("loginMessage").textContent =
+        "You have logged out.";
+
+}
+
+</script>
+
+</body>
+</html>
